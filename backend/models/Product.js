@@ -48,6 +48,11 @@ const productSchema = new mongoose.Schema({
     type: [String],
     default: []
   },
+  sizeStocks: {
+    type: Map,
+    of: Number,
+    default: {}
+  },
   stock: {
     type: Number,
     required: [true, 'Please add stock quantity'],

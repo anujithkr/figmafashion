@@ -50,6 +50,7 @@ const ProductDetails = () => {
             setProduct(details);
             setSelectedSize(details.sizes[0]);
             setSelectedColor(details.colors[0] || '');
+            setQuantity(details.stock > 0 ? 1 : 0);
           } else {
             setError('Product not found.');
           }
@@ -60,6 +61,7 @@ const ProductDetails = () => {
             setProduct(data.product);
             setSelectedSize(data.product.sizes[0]);
             setSelectedColor(data.product.colors[0] || '');
+            setQuantity(data.product.stock > 0 ? 1 : 0);
           }
         }
       } catch (err) {
@@ -70,6 +72,36 @@ const ProductDetails = () => {
     };
     fetchDetails();
   }, [id]);
+
+  // Get stock for currently selected size
+  const getSelectedSizeStock = () => {
+    if (!product) return 999;
+    if (product.sizeStocks) {
+      // Check if Map or object
+      const val = typeof product.sizeStocks.get === 'function'
+        ? product.sizeStocks.get(selectedSize)
+        : product.sizeStocks[selectedSize];
+      if (val !== undefined && val !== null) {
+        return Number(val);
+      }
+    }
+    // Fallback: if sizeStocks is missing but sizes includes this size, fallback to product.stock
+    if (product.sizes && product.sizes.includes(selectedSize)) {
+      return product.stock !== undefined ? product.stock : 999;
+    }
+    return 0; // if size not found in product sizes
+  };
+
+  // Sync quantity with selected size stock limit changes
+  useEffect(() => {
+    if (product) {
+      const limit = getSelectedSizeStock();
+      setQuantity(prev => {
+        if (limit === 0) return 0;
+        return Math.max(1, Math.min(prev, limit));
+      });
+    }
+  }, [selectedSize, product]);
 
   const handleAddToBag = () => {
     if (!product) return;
@@ -142,6 +174,8 @@ const ProductDetails = () => {
   }
 
   const finalPrice = product.discountPrice > 0 ? product.discountPrice : product.price;
+  const stockLimit = getSelectedSizeStock();
+  const isOutOfStock = stockLimit === 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-20">
@@ -172,11 +206,11 @@ const ProductDetails = () => {
             <div className="flex items-center space-x-4 pt-2">
               {product.discountPrice > 0 ? (
                 <>
-                  <span className="text-2xl font-semibold text-neutral-900">${product.discountPrice.toFixed(2)}</span>
-                  <span className="text-lg line-through text-neutral-400">${product.price.toFixed(2)}</span>
+                  <span className="text-2xl font-semibold text-neutral-900">₹{product.discountPrice.toFixed(2)}</span>
+                  <span className="text-lg line-through text-neutral-400">₹{product.price.toFixed(2)}</span>
                 </>
               ) : (
-                <span className="text-2xl font-semibold text-neutral-900">${product.price.toFixed(2)}</span>
+                <span className="text-2xl font-semibold text-neutral-900">₹{product.price.toFixed(2)}</span>
               )}
             </div>
           </div>
@@ -235,15 +269,17 @@ const ProductDetails = () => {
             <span className="text-xs font-semibold uppercase tracking-widest text-neutral-500">Quantity</span>
             <div className="flex items-center border border-boutique-200 w-24 rounded">
               <button 
-                onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
-                className="px-3 py-2 text-neutral-500 font-bold hover:text-neutral-900"
+                onClick={() => setQuantity(prev => Math.max(!isOutOfStock ? 1 : 0, prev - 1))}
+                disabled={isOutOfStock}
+                className="px-3 py-2 text-neutral-500 font-bold hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 -
               </button>
               <span className="flex-1 text-center text-sm font-semibold text-neutral-900">{quantity}</span>
               <button 
-                onClick={() => setQuantity(prev => Math.min(product.stock, prev + 1))}
-                className="px-3 py-2 text-neutral-500 font-bold hover:text-neutral-900"
+                onClick={() => setQuantity(prev => Math.min(stockLimit, prev + 1))}
+                disabled={isOutOfStock}
+                className="px-3 py-2 text-neutral-500 font-bold hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 +
               </button>
@@ -262,7 +298,8 @@ const ProductDetails = () => {
           <div className="flex flex-col sm:flex-row gap-4 pt-4">
             <button
               onClick={handleAddToBag}
-              className="flex-1 flex items-center justify-center space-x-2 py-4 px-6 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white transition-colors duration-300 font-medium text-xs tracking-widest uppercase rounded"
+              disabled={isOutOfStock}
+              className="flex-1 flex items-center justify-center space-x-2 py-4 px-6 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white transition-colors duration-300 font-medium text-xs tracking-widest uppercase rounded disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Add to Bag</span>
@@ -270,10 +307,11 @@ const ProductDetails = () => {
             
             <button
               onClick={() => setIsCheckoutModalOpen(true)}
-              className="flex-1 flex items-center justify-center space-x-2 py-4 px-6 bg-neutral-900 text-white hover:bg-boutique-gold-dark transition-colors duration-300 font-medium text-xs tracking-widest uppercase rounded shadow-md"
+              disabled={isOutOfStock}
+              className="flex-1 flex items-center justify-center space-x-2 py-4 px-6 bg-neutral-900 text-white hover:bg-boutique-gold-dark transition-colors duration-300 font-medium text-xs tracking-widest uppercase rounded shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <MessageCircle className="h-4 w-4 fill-green-400 text-green-400" />
-              <span>Buy Via WhatsApp</span>
+              <span>{!isOutOfStock ? 'Buy Via WhatsApp' : 'Sold Out'}</span>
             </button>
           </div>
 
@@ -285,7 +323,7 @@ const ProductDetails = () => {
             </div>
             <div className="flex items-center space-x-2">
               <Info className="h-4 w-4 text-boutique-gold" />
-              <span>Stock Status: {product.stock > 0 ? `${product.stock} available` : 'Sold Out'}</span>
+              <span>Stock Status: {!isOutOfStock ? (product.stock !== undefined && product.stock !== null ? `${product.stock} available` : 'In Stock') : 'Sold Out'}</span>
             </div>
           </div>
 
@@ -373,7 +411,7 @@ const ProductDetails = () => {
 
               <div className="pt-4 border-t border-boutique-100 flex items-center justify-between font-playfair font-semibold text-neutral-900 text-sm">
                 <span>Total Amount:</span>
-                <span>${(finalPrice * quantity).toFixed(2)}</span>
+                <span>₹{(finalPrice * quantity).toFixed(2)}</span>
               </div>
 
               <button

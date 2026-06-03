@@ -1,11 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { ClipboardList, Phone, MapPin, ExternalLink, Loader2, MessageSquare } from 'lucide-react';
+import { ClipboardList, Phone, MapPin, ExternalLink, Loader2, MessageSquare, X } from 'lucide-react';
 import api from '../../api/axios';
+
+const MOCK_PRODUCTS = {
+  'mock-1': { _id: 'mock-1', name: 'Aurelia Silk Slip Dress', price: 180, discountPrice: 150, description: 'Elevate your wardrobe with the elegant Aurelia Silk Slip Dress. Handcrafted from lightweight, breathable pure mulberry silk, this dress features a delicate cowl neckline and adjustable criss-cross straps for a customizable fit. Perfect for high-society evenings or casual summer elegance.', images: ['https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600'], category: 'Dresses', sizes: ['S', 'M', 'L'], colors: ['Blush', 'Champagne', 'Midnight Black'], stock: 8 },
+  'mock-2': { _id: 'mock-2', name: 'Linen Belted Jumpsuit', price: 145, discountPrice: 0, description: 'Crafted from premium European organic flax, this linen belted jumpsuit delivers effortless styling. Features double-breasted buttoning, wide-leg flow, and a matching fabric belt to cinch the waist. Perfect for holiday resort settings.', images: ['https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=600'], category: 'Dresses', sizes: ['M', 'L'], colors: ['Natural Sand', 'Olive'], stock: 5 },
+  'mock-3': { _id: 'mock-3', name: 'Victorian Lace Blouse', price: 95, discountPrice: 75, description: 'Featuring intricate crochet trims, a high collar neckline, and billowed balloon sleeves, this romantic blouse is cut from textured cotton dobby. A versatile fashion statement that transitions from boardroom to evening dining.', images: ['https://images.unsplash.com/photo-1551163943-3f6a855d1153?q=80&w=600'], category: 'Tops', sizes: ['XS', 'S', 'M'], colors: ['Ivory Cream'], stock: 12 },
+  'mock-4': { _id: 'mock-4', name: 'Pearl Drop Hoop Earrings', price: 45, discountPrice: 0, description: 'Timeless style encapsulated. Handcrafted sterling silver hoops dipped in 18k gold plate, suspending genuine freshwater Baroque pearls. Since no two pearls are alike, each pair is uniquely yours.', images: ['https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=600'], category: 'Accessories', sizes: ['One Size'], colors: ['Gold'], stock: 15 },
+};
 
 const OrderManage = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState(''); // Empty string for all
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [productModalLoading, setProductModalLoading] = useState(false);
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -25,8 +34,8 @@ const OrderManage = () => {
             whatsappSent: true,
             shippingDetails: { name: 'Sarah Miller', phone: '919876543210', address: 'Apartment 4B, 88 Park Avenue', city: 'London', postalCode: 'W1A 1AA' },
             orderItems: [
-              { name: 'Aurelia Silk Slip Dress', quantity: 2, price: 150, selectedSize: 'S', selectedColor: 'Blush' },
-              { name: 'Pearl Drop Hoop Earrings', quantity: 1, price: 30, selectedSize: 'One Size', selectedColor: 'Gold' }
+              { product: 'mock-1', name: 'Aurelia Silk Slip Dress', quantity: 2, price: 150, selectedSize: 'S', selectedColor: 'Blush', image: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600' },
+              { product: 'mock-4', name: 'Pearl Drop Hoop Earrings', quantity: 1, price: 30, selectedSize: 'One Size', selectedColor: 'Gold', image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=600' }
             ]
           },
           {
@@ -38,7 +47,7 @@ const OrderManage = () => {
             whatsappSent: true,
             shippingDetails: { name: 'Elena Rostova', phone: '7912345678', address: 'Street Griboyedova 12, App 18', city: 'Saint Petersburg', postalCode: '191186' },
             orderItems: [
-              { name: 'Linen Belted Jumpsuit', quantity: 1, price: 145, selectedSize: 'M', selectedColor: 'Natural Sand' }
+              { product: 'mock-2', name: 'Linen Belted Jumpsuit', quantity: 1, price: 145, selectedSize: 'M', selectedColor: 'Natural Sand', image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=600' }
             ]
           },
           {
@@ -50,7 +59,7 @@ const OrderManage = () => {
             whatsappSent: false,
             shippingDetails: { name: 'Chloe Laurent', phone: '339876543', address: 'Rue de la Pompe 45', city: 'Paris', postalCode: '75116' },
             orderItems: [
-              { name: 'Victorian Lace Blouse', quantity: 1, price: 75, selectedSize: 'M', selectedColor: 'Ivory Cream' }
+              { product: 'mock-3', name: 'Victorian Lace Blouse', quantity: 1, price: 75, selectedSize: 'M', selectedColor: 'Ivory Cream', image: 'https://images.unsplash.com/photo-1551163943-3f6a855d1153?q=80&w=600' }
             ]
           }
         ]);
@@ -82,9 +91,38 @@ const OrderManage = () => {
   // Re-creates the custom checkout link to let the admin message the user again on WhatsApp
   const handleContactCustomer = (order) => {
     const shopNumber = order.shippingDetails.phone;
-    let message = `Hello ${order.shippingDetails.name}, this is Elegance Boutique styling assistant. We are following up regarding your order: *${order.orderNumber}* totaling *$${order.totalPrice.toFixed(2)}*.`;
+    let message = `Hello ${order.shippingDetails.name}, this is Elegance Boutique styling assistant. We are following up regarding your order: *${order.orderNumber}* totaling *₹${order.totalPrice.toFixed(2)}*.`;
     const encoded = encodeURIComponent(message);
     window.open(`https://wa.me/${shopNumber}?text=${encoded}`, '_blank');
+  };
+
+  const handleProductClick = async (e, productId) => {
+    e.preventDefault();
+    if (!productId) return;
+    
+    setProductModalLoading(true);
+    try {
+      if (productId.startsWith('mock-')) {
+        const mockDetails = MOCK_PRODUCTS[productId];
+        if (mockDetails) {
+          setSelectedProduct(mockDetails);
+        } else {
+          alert('Mock product details not found.');
+        }
+      } else {
+        const { data } = await api.get(`/products/${productId}`);
+        if (data.success) {
+          setSelectedProduct(data.product);
+        } else {
+          alert('Failed to retrieve product details.');
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      alert(err.response?.data?.error || 'Failed to load product details.');
+    } finally {
+      setProductModalLoading(false);
+    }
   };
 
   const filteredOrders = filter 
@@ -140,7 +178,7 @@ const OrderManage = () => {
                     {order.status}
                   </span>
                 </div>
-                <p className="text-sm font-semibold text-neutral-900">${order.totalPrice.toFixed(2)}</p>
+                <p className="text-sm font-semibold text-neutral-900">₹{order.totalPrice.toFixed(2)}</p>
                 <p className="text-xs text-neutral-400">{new Date(order.createdAt).toLocaleString()}</p>
                 
                 {/* Status Switcher */}
@@ -181,18 +219,54 @@ const OrderManage = () => {
               {/* Col 3: Cart items ordered list */}
               <div className="space-y-3 lg:col-span-1">
                 <h4 className="text-[10px] font-semibold uppercase tracking-widest text-neutral-400">Garments List</h4>
-                <ul className="space-y-2 text-xs divide-y divide-neutral-50">
-                  {order.orderItems.map((item, idx) => (
-                    <li key={idx} className="pt-2 flex justify-between items-start text-neutral-700">
-                      <div>
-                        <span className="font-medium text-neutral-900">{item.name}</span>
-                        <p className="text-[10px] text-neutral-400 mt-0.5">
-                          Size: {item.selectedSize} {item.selectedColor && `| Color: ${item.selectedColor}`}
-                        </p>
-                      </div>
-                      <span className="flex-shrink-0 ml-4 font-mono font-medium">{item.quantity}x</span>
-                    </li>
-                  ))}
+                <ul className="space-y-3 text-xs divide-y divide-neutral-100">
+                  {order.orderItems.map((item, idx) => {
+                    const imageUrl = item.image 
+                      ? (item.image.startsWith('/uploads/') 
+                          ? `${import.meta.env.VITE_API_URL?.replace('/api', '') || ''}${item.image}` 
+                          : item.image)
+                      : null;
+                    return (
+                      <li key={idx} className="pt-3 pb-3 flex items-center space-x-3 text-neutral-700 first:pt-0 last:pb-0">
+                        {imageUrl ? (
+                          <img 
+                            src={imageUrl} 
+                            alt={item.name} 
+                            className="w-12 h-16 object-cover rounded border border-neutral-200 flex-shrink-0 bg-neutral-50"
+                          />
+                        ) : (
+                          <div className="w-12 h-16 bg-neutral-100 border border-neutral-200 rounded flex items-center justify-center flex-shrink-0 text-[10px] text-neutral-400 font-medium">
+                            No Img
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <button 
+                            type="button"
+                            onClick={(e) => handleProductClick(e, item.product)}
+                            className="font-semibold text-neutral-900 hover:text-boutique-gold hover:underline block truncate text-left w-full focus:outline-none" 
+                            title={item.name}
+                          >
+                            {item.name}
+                          </button>
+                          <p className="text-[10px] text-neutral-500 mt-0.5">
+                            Size: <span className="font-semibold text-neutral-750">{item.selectedSize}</span>
+                            {item.selectedColor && (
+                              <>
+                                <span className="mx-1">|</span>
+                                Color: <span className="font-semibold text-neutral-750">{item.selectedColor}</span>
+                              </>
+                            )}
+                          </p>
+                          <p className="text-[10px] text-neutral-400 mt-0.5">
+                            Unit Price: <span className="font-medium text-neutral-600">₹{item.price ? Number(item.price).toFixed(2) : '0.00'}</span>
+                          </p>
+                        </div>
+                        <span className="flex-shrink-0 font-mono font-semibold text-neutral-800 bg-neutral-100 px-2 py-1 rounded text-[10px]">
+                          {item.quantity}x
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
 
@@ -215,6 +289,160 @@ const OrderManage = () => {
 
             </div>
           ))}
+        </div>
+      )}
+
+      {/* 3. Product Details Modal */}
+      {selectedProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div 
+            onClick={() => setSelectedProduct(null)}
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+          ></div>
+
+          {/* Modal Container */}
+          <div className="relative bg-white w-full max-w-md rounded-2xl overflow-hidden shadow-2xl flex flex-col z-10 max-h-[90vh] overflow-y-auto animate-scale-in">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/50">
+              <div>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-boutique-gold">
+                  {selectedProduct.category}
+                </span>
+                <h3 className="text-base font-playfair font-bold text-neutral-900 mt-0.5">
+                  Garment Blueprint
+                </h3>
+              </div>
+              <button 
+                onClick={() => setSelectedProduct(null)} 
+                className="p-1.5 hover:bg-neutral-100 rounded-full transition-colors"
+              >
+                <X className="h-5 w-5 text-neutral-400 hover:text-neutral-700" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 space-y-6">
+              {/* Product Images Scroll */}
+              <div>
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-2">Design Showroom</span>
+                {selectedProduct.images && selectedProduct.images.length > 0 ? (
+                  <div className="flex space-x-3 overflow-x-auto pb-2">
+                    {selectedProduct.images.map((img, index) => {
+                      const imgUrl = img.startsWith('/uploads/') 
+                        ? `${import.meta.env.VITE_API_URL?.replace('/api', '') || ''}${img}` 
+                        : img;
+                      return (
+                        <img 
+                          key={index} 
+                          src={imgUrl} 
+                          alt={`${selectedProduct.name}-${index}`} 
+                          className="w-32 h-44 object-cover rounded-lg border border-neutral-200 flex-shrink-0"
+                        />
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="w-full h-44 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-center text-xs text-neutral-400">
+                    No Images Available
+                  </div>
+                )}
+              </div>
+
+              {/* Product info */}
+              <div className="space-y-2">
+                <h2 className="text-xl font-playfair font-bold text-neutral-900">
+                  {selectedProduct.name}
+                </h2>
+                
+                {/* Price & Stock */}
+                <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center space-x-3">
+                    {selectedProduct.discountPrice > 0 ? (
+                      <>
+                        <span className="text-lg font-semibold text-neutral-900">
+                          ₹{selectedProduct.discountPrice.toFixed(2)}
+                        </span>
+                        <span className="text-sm line-through text-neutral-400">
+                          ₹{selectedProduct.price.toFixed(2)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-lg font-semibold text-neutral-900">
+                        ₹{selectedProduct.price ? Number(selectedProduct.price).toFixed(2) : '0.00'}
+                      </span>
+                    )}
+                  </div>
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                    selectedProduct.stock === 0 ? 'bg-red-100 text-red-800' :
+                    selectedProduct.stock <= 5 ? 'bg-orange-100 text-orange-850' :
+                    'bg-green-100 text-green-800'
+                  }`}>
+                    {selectedProduct.stock} in stock
+                  </span>
+                </div>
+              </div>
+
+              <hr className="border-neutral-100" />
+
+              {/* Description */}
+              <div className="space-y-1">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400">Silhouette Details</span>
+                <p className="text-xs text-neutral-600 leading-relaxed font-light">
+                  {selectedProduct.description || 'No description provided.'}
+                </p>
+              </div>
+
+              {/* Specs: Sizes and Colors */}
+              <div className="grid grid-cols-2 gap-4">
+                {selectedProduct.sizes && selectedProduct.sizes.length > 0 && (
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">Sizes</span>
+                    <div className="flex flex-wrap gap-1">
+                      {selectedProduct.sizes.map((s) => (
+                        <span key={s} className="bg-neutral-100 text-neutral-800 text-[10px] font-semibold px-2 py-1 rounded">
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {selectedProduct.colors && selectedProduct.colors.length > 0 && (
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">Colors</span>
+                    <div className="flex flex-wrap gap-1">
+                      {selectedProduct.colors.map((c) => (
+                        <span key={c} className="bg-neutral-100 text-neutral-800 text-[10px] font-semibold px-2 py-1 rounded">
+                          {c}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 border-t border-neutral-100 bg-neutral-50/50 flex justify-end">
+              <button 
+                onClick={() => setSelectedProduct(null)}
+                className="py-2 px-4 bg-neutral-900 text-white hover:bg-boutique-gold text-xs font-semibold uppercase tracking-widest rounded-lg transition-colors"
+              >
+                Close blueprints
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Product modal loading state spinner overlay */}
+      {productModalLoading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[1px]">
+          <div className="bg-white p-4 rounded-xl shadow-lg flex items-center space-x-3">
+            <Loader2 className="h-5 w-5 animate-spin text-boutique-gold" />
+            <span className="text-xs font-medium text-neutral-700">Loading specs...</span>
+          </div>
         </div>
       )}
 

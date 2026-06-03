@@ -25,13 +25,26 @@ export const createOrder = async (req, res, next) => {
         return next(new ErrorResponse(`Product not found: ${item.product}`, 404));
       }
 
-      // Check stock
-      if (dbProduct.stock < item.quantity) {
-        return next(new ErrorResponse(`Insufficient stock for ${dbProduct.name}. Only ${dbProduct.stock} left.`, 400));
+      // Check size-specific stock
+      const selectedSize = item.selectedSize || 'M';
+      let sizeStock = dbProduct.stock; // fallback to overall stock if sizeStocks is empty
+      
+      if (dbProduct.sizeStocks && dbProduct.sizeStocks.has(selectedSize)) {
+        sizeStock = dbProduct.sizeStocks.get(selectedSize);
+      } else {
+        if (!dbProduct.sizeStocks) {
+          dbProduct.sizeStocks = new Map();
+        }
+        dbProduct.sizeStocks.set(selectedSize, sizeStock);
+      }
+
+      if (sizeStock < item.quantity) {
+        return next(new ErrorResponse(`Insufficient stock for ${dbProduct.name} (Size ${selectedSize}). Only ${sizeStock} left.`, 400));
       }
 
       // Deduct stock
-      dbProduct.stock -= item.quantity;
+      dbProduct.sizeStocks.set(selectedSize, sizeStock - item.quantity);
+      dbProduct.stock = Math.max(0, dbProduct.stock - item.quantity);
       await dbProduct.save();
 
       const itemPrice = dbProduct.discountPrice > 0 ? dbProduct.discountPrice : dbProduct.price;
@@ -155,17 +168,31 @@ export const updateOrderStatus = async (req, res, next) => {
     // Restock items if order cancelled
     if (status === 'cancelled' && order.status !== 'cancelled') {
       for (const item of order.orderItems) {
-        await Product.findByIdAndUpdate(item.product, {
-          $inc: { stock: item.quantity }
-        });
+        const product = await Product.findById(item.product);
+        if (product) {
+          const selectedSize = item.selectedSize || 'M';
+          if (product.sizeStocks && product.sizeStocks.has(selectedSize)) {
+            const currentSizeStock = product.sizeStocks.get(selectedSize) || 0;
+            product.sizeStocks.set(selectedSize, currentSizeStock + item.quantity);
+          }
+          product.stock += item.quantity;
+          await product.save();
+        }
       }
     }
     // Re-deduct stock if cancelled order is restored
     else if (order.status === 'cancelled' && status !== 'cancelled') {
       for (const item of order.orderItems) {
-        await Product.findByIdAndUpdate(item.product, {
-          $inc: { stock: -item.quantity }
-        });
+        const product = await Product.findById(item.product);
+        if (product) {
+          const selectedSize = item.selectedSize || 'M';
+          if (product.sizeStocks && product.sizeStocks.has(selectedSize)) {
+            const currentSizeStock = product.sizeStocks.get(selectedSize) || 0;
+            product.sizeStocks.set(selectedSize, Math.max(0, currentSizeStock - item.quantity));
+          }
+          product.stock = Math.max(0, product.stock - item.quantity);
+          await product.save();
+        }
       }
     }
 
@@ -193,7 +220,7 @@ export const getOrderStats = async (req, res, next) => {
     
     // Aggregate total sales
     const salesResult = await Order.aggregate([
-      { $match: { status: { $ne: 'cancelled' } } },
+      { $match: { status: 'confirmed' } },
       { $group: { _id: null, totalSales: { $sum: '$totalPrice' } } }
     ]);
     
@@ -201,7 +228,7 @@ export const getOrderStats = async (req, res, next) => {
 
     // Monthly sales aggregation for chart
     const monthlySales = await Order.aggregate([
-      { $match: { status: { $ne: 'cancelled' } } },
+      { $match: { status: 'confirmed' } },
       {
         $group: {
           _id: { $month: '$createdAt' },

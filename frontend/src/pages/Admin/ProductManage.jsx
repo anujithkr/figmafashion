@@ -18,6 +18,7 @@ const ProductManage = () => {
   const [category, setCategory] = useState('Dresses');
   const [stock, setStock] = useState(10);
   const [sizes, setSizes] = useState(['M']);
+  const [sizeStocks, setSizeStocks] = useState({});
   const [isFeatured, setIsFeatured] = useState(false);
   const [imageFiles, setImageFiles] = useState([]);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -59,6 +60,7 @@ const ProductManage = () => {
     setCategory('Dresses');
     setStock(10);
     setSizes(['M']);
+    setSizeStocks({ 'M': 10 });
     setIsFeatured(false);
     setImageFiles([]);
     setIsFormOpen(true);
@@ -74,15 +76,42 @@ const ProductManage = () => {
     setCategory(product.category);
     setStock(product.stock);
     setSizes(product.sizes || ['M']);
+    
+    // Handle maps or plain objects for sizeStocks
+    const initialSizeStocks = {};
+    const productSizes = product.sizes || ['M'];
+    if (product.sizeStocks) {
+      const isMap = typeof product.sizeStocks.get === 'function';
+      productSizes.forEach(s => {
+        const val = isMap ? product.sizeStocks.get(s) : product.sizeStocks[s];
+        initialSizeStocks[s] = val !== undefined ? val : Math.round(product.stock / productSizes.length);
+      });
+    } else {
+      productSizes.forEach(s => {
+        initialSizeStocks[s] = Math.round(product.stock / productSizes.length);
+      });
+    }
+    setSizeStocks(initialSizeStocks);
+    
     setIsFeatured(product.isFeatured || false);
     setImageFiles([]); // Keep empty unless editing images
     setIsFormOpen(true);
   };
 
   const handleSizeToggle = (size) => {
-    setSizes((prev) => 
-      prev.includes(size) ? prev.filter(s => s !== size) : [...prev, size]
-    );
+    setSizes((prev) => {
+      const nextSizes = prev.includes(size) ? prev.filter(s => s !== size) : [...prev, size];
+      setSizeStocks((prevStocks) => {
+        const nextStocks = { ...prevStocks };
+        if (prev.includes(size)) {
+          delete nextStocks[size];
+        } else {
+          nextStocks[size] = 10;
+        }
+        return nextStocks;
+      });
+      return nextSizes;
+    });
   };
 
   const handleDelete = async (id) => {
@@ -107,14 +136,16 @@ const ProductManage = () => {
     setSubmitLoading(true);
 
     try {
+      const calculatedTotalStock = Object.values(sizeStocks).reduce((sum, qty) => sum + Number(qty || 0), 0);
       const formData = new FormData();
       formData.append('name', name);
       formData.append('description', description);
       formData.append('price', price);
       formData.append('discountPrice', discountPrice || 0);
       formData.append('category', category);
-      formData.append('stock', stock);
+      formData.append('stock', calculatedTotalStock);
       formData.append('sizes', JSON.stringify(sizes));
+      formData.append('sizeStocks', JSON.stringify(sizeStocks));
       formData.append('isFeatured', isFeatured);
 
       // Append image files
@@ -139,8 +170,9 @@ const ProductManage = () => {
                     price: Number(price), 
                     discountPrice: Number(discountPrice || 0), 
                     category, 
-                    stock: Number(stock), 
+                    stock: calculatedTotalStock, 
                     sizes,
+                    sizeStocks,
                     isFeatured
                   }
                 : p
@@ -227,11 +259,11 @@ const ProductManage = () => {
                     <td className="px-6 py-4 font-semibold text-neutral-900">
                       {product.discountPrice > 0 ? (
                         <div className="text-xs">
-                          <p className="text-neutral-900 font-semibold">${product.discountPrice}</p>
-                          <p className="text-neutral-400 line-through">${product.price}</p>
+                          <p className="text-neutral-900 font-semibold">₹{product.discountPrice}</p>
+                          <p className="text-neutral-400 line-through">₹{product.price}</p>
                         </div>
                       ) : (
-                        <span>${product.price}</span>
+                        <span>₹{product.price}</span>
                       )}
                     </td>
                     <td className="px-6 py-4">
@@ -318,7 +350,7 @@ const ProductManage = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-widest text-neutral-500 mb-1">Price ($)</label>
+                  <label className="block text-xs font-semibold uppercase tracking-widest text-neutral-500 mb-1">Price (₹)</label>
                   <input
                     type="number"
                     required
@@ -329,7 +361,7 @@ const ProductManage = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-widest text-neutral-500 mb-1">Discount Price ($)</label>
+                  <label className="block text-xs font-semibold uppercase tracking-widest text-neutral-500 mb-1">Discount Price (₹)</label>
                   <input
                     type="number"
                     value={discountPrice}
@@ -356,14 +388,12 @@ const ProductManage = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-widest text-neutral-500 mb-1">Stock</label>
+                  <label className="block text-xs font-semibold uppercase tracking-widest text-neutral-500 mb-1">Total Stock (Auto)</label>
                   <input
                     type="number"
-                    required
-                    value={stock}
-                    onChange={(e) => setStock(e.target.value)}
-                    placeholder="10"
-                    className="w-full border border-neutral-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-boutique-gold text-neutral-800"
+                    disabled
+                    value={Object.values(sizeStocks).reduce((sum, qty) => sum + Number(qty || 0), 0)}
+                    className="w-full border border-neutral-200 bg-neutral-50 rounded px-3 py-2 text-sm text-neutral-500 cursor-not-allowed font-medium"
                   />
                 </div>
               </div>
@@ -391,6 +421,34 @@ const ProductManage = () => {
                   })}
                 </div>
               </div>
+
+              {/* Size-specific stock inputs */}
+              {sizes.length > 0 && (
+                <div className="space-y-3 p-4 bg-neutral-50 rounded-lg border border-neutral-100">
+                  <span className="block text-xs font-semibold uppercase tracking-widest text-neutral-500">Size Stock Levels</span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {sizes.map((size) => (
+                      <div key={size} className="space-y-1">
+                        <label className="block text-[10px] font-bold text-neutral-500 uppercase">Size {size}</label>
+                        <input
+                          type="number"
+                          min="0"
+                          required
+                          value={sizeStocks[size] !== undefined ? sizeStocks[size] : 10}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setSizeStocks((prev) => ({
+                              ...prev,
+                              [size]: val === '' ? '' : Math.max(0, Number(val))
+                            }));
+                          }}
+                          className="w-full border border-neutral-300 rounded px-2 py-1 text-xs focus:outline-none focus:border-boutique-gold text-neutral-800 bg-white"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Image upload */}
               <div>

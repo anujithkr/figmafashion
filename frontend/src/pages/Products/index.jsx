@@ -262,11 +262,11 @@ const Products = () => {
                     <div className="text-right">
                       {product.discountPrice > 0 ? (
                         <div className="space-y-1">
-                          <p className="text-sm font-semibold text-neutral-900">${product.discountPrice.toFixed(2)}</p>
-                          <p className="text-xs line-through text-neutral-400">${product.price.toFixed(2)}</p>
+                          <p className="text-sm font-semibold text-neutral-900">₹{product.discountPrice.toFixed(2)}</p>
+                          <p className="text-xs line-through text-neutral-400">₹{product.price.toFixed(2)}</p>
                         </div>
                       ) : (
-                        <p className="text-sm font-semibold text-neutral-900">${product.price.toFixed(2)}</p>
+                        <p className="text-sm font-semibold text-neutral-900">₹{product.price.toFixed(2)}</p>
                       )}
                     </div>
                   </div>

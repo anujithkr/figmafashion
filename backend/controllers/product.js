@@ -112,7 +112,7 @@ export const getProductById = async (req, res, next) => {
 // @access  Private/Admin
 export const createProduct = async (req, res, next) => {
   try {
-    const { name, description, price, discountPrice, category, sizes, colors, stock, isFeatured } = req.body;
+    const { name, description, price, discountPrice, category, sizes, colors, sizeStocks, stock, isFeatured } = req.body;
     let imageUrls = [];
 
     // Process files if uploaded
@@ -131,6 +131,19 @@ export const createProduct = async (req, res, next) => {
       imageUrls.push('https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=600');
     }
 
+    const parsedSizes = sizes ? (Array.isArray(sizes) ? sizes : JSON.parse(sizes)) : ['M'];
+    let parsedSizeStocks = {};
+    if (sizeStocks) {
+      parsedSizeStocks = typeof sizeStocks === 'string' ? JSON.parse(sizeStocks) : sizeStocks;
+    } else {
+      // Default each selected size to a fallback stock count of 10 if not provided
+      parsedSizes.forEach(s => {
+        parsedSizeStocks[s] = 10;
+      });
+    }
+
+    const calculatedTotalStock = Object.values(parsedSizeStocks).reduce((sum, qty) => sum + Number(qty), 0);
+
     const product = await Product.create({
       name,
       description,
@@ -138,9 +151,10 @@ export const createProduct = async (req, res, next) => {
       discountPrice: discountPrice || 0,
       images: imageUrls,
       category,
-      sizes: sizes ? (Array.isArray(sizes) ? sizes : JSON.parse(sizes)) : ['M'],
+      sizes: parsedSizes,
       colors: colors ? (Array.isArray(colors) ? colors : JSON.parse(colors)) : [],
-      stock: stock || 10,
+      sizeStocks: parsedSizeStocks,
+      stock: calculatedTotalStock,
       isFeatured: isFeatured === 'true' || isFeatured === true
     });
 
@@ -190,6 +204,11 @@ export const updateProduct = async (req, res, next) => {
     }
     if (updateData.colors && typeof updateData.colors === 'string') {
       updateData.colors = JSON.parse(updateData.colors);
+    }
+    if (updateData.sizeStocks) {
+      const parsedSizeStocks = typeof updateData.sizeStocks === 'string' ? JSON.parse(updateData.sizeStocks) : updateData.sizeStocks;
+      updateData.sizeStocks = parsedSizeStocks;
+      updateData.stock = Object.values(parsedSizeStocks).reduce((sum, qty) => sum + Number(qty), 0);
     }
 
     product = await Product.findByIdAndUpdate(req.params.id, updateData, {

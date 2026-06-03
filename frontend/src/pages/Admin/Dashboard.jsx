@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DollarSign, ShoppingBag, ClipboardList, CheckCircle, Clock, TrendingUp, Loader2 } from 'lucide-react';
+import { IndianRupee, ShoppingBag, ClipboardList, CheckCircle, Clock, TrendingUp, Loader2 } from 'lucide-react';
 import api from '../../api/axios';
 
 const Dashboard = () => {
@@ -82,7 +82,7 @@ const Dashboard = () => {
   }
 
   const kpis = [
-    { title: 'Total Revenue', value: `$${stats?.totalSales.toFixed(2)}`, icon: DollarSign, color: 'bg-green-500/10 text-green-600' },
+    { title: 'Total Revenue', value: `₹${stats?.totalSales.toFixed(2)}`, icon: IndianRupee, color: 'bg-green-500/10 text-green-600' },
     { title: 'Total Orders', value: stats?.totalOrders, icon: ClipboardList, color: 'bg-blue-500/10 text-blue-600' },
     { title: 'Pending Orders', value: stats?.pendingOrders, icon: Clock, color: 'bg-yellow-500/10 text-yellow-600 font-semibold' },
     { title: 'Completed Sales', value: stats?.completedOrders, icon: CheckCircle, color: 'bg-purple-500/10 text-purple-600' }
@@ -142,7 +142,7 @@ const Dashboard = () => {
                     <td className="px-6 py-4 text-xs text-neutral-500">
                       {new Date(order.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="px-6 py-4 font-semibold text-neutral-900">${order.totalPrice.toFixed(2)}</td>
+                    <td className="px-6 py-4 font-semibold text-neutral-900">₹{order.totalPrice.toFixed(2)}</td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium uppercase tracking-wide ${
                         order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :

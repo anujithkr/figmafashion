@@ -16,17 +16,35 @@ export const CartProvider = ({ children }) => {
   const addToCart = (product, quantity, selectedSize, selectedColor = '') => {
     // Generate a unique ID representing the item config (so size variants don't overlap)
     const cartItemId = `${product._id}-${selectedSize}-${selectedColor}`;
+    
+    // Get size-specific stock limit
+    let stockLimit = 999;
+    if (product) {
+      if (product.sizeStocks) {
+        const val = typeof product.sizeStocks.get === 'function'
+          ? product.sizeStocks.get(selectedSize)
+          : product.sizeStocks[selectedSize];
+        if (val !== undefined && val !== null) {
+          stockLimit = Number(val);
+        } else {
+          stockLimit = product.stock !== undefined ? Number(product.stock) : 999;
+        }
+      } else {
+        stockLimit = product.stock !== undefined ? Number(product.stock) : 999;
+      }
+    }
 
     setCartItems((prevItems) => {
       const existingItemIndex = prevItems.findIndex((item) => item.cartItemId === cartItemId);
 
       if (existingItemIndex > -1) {
-        // Update quantity
+        // Update quantity, cap at product stock limit
         const newItems = [...prevItems];
-        newItems[existingItemIndex].quantity += quantity;
+        const newQty = newItems[existingItemIndex].quantity + quantity;
+        newItems[existingItemIndex].quantity = Math.min(newQty, stockLimit);
         return newItems;
       } else {
-        // Add new item config
+        // Add new item config, cap at product stock limit
         return [
           ...prevItems,
           {
@@ -37,7 +55,8 @@ export const CartProvider = ({ children }) => {
             image: product.images[0],
             selectedSize,
             selectedColor,
-            quantity
+            quantity: Math.min(quantity, stockLimit),
+            stock: stockLimit // Persist stock limit
           }
         ];
       }
@@ -56,9 +75,13 @@ export const CartProvider = ({ children }) => {
       return;
     }
     setCartItems((prevItems) =>
-      prevItems.map((item) =>
-        item.cartItemId === cartItemId ? { ...item, quantity: Number(quantity) } : item
-      )
+      prevItems.map((item) => {
+        if (item.cartItemId === cartItemId) {
+          const maxStock = item.stock !== undefined ? item.stock : 999;
+          return { ...item, quantity: Math.min(Number(quantity), maxStock) };
+        }
+        return item;
+      })
     );
   };
 

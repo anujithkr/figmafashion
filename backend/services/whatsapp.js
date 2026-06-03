@@ -19,11 +19,11 @@ export const generateWhatsAppLink = (order) => {
     const sizeStr = item.selectedSize ? ` [Size: ${item.selectedSize}]` : '';
     const colorStr = item.selectedColor ? ` [Color: ${item.selectedColor}]` : '';
     message += `• ${item.quantity}x *${item.name}*${sizeStr}${colorStr}\n`;
-    message += `  Price: $${item.price.toFixed(2)} each\n\n`;
+    message += `  Price: ₹${item.price.toFixed(2)} each\n\n`;
   });
   message += `------------------------------------------\n`;
   
-  message += `*Total Amount:* $${order.totalPrice.toFixed(2)}\n\n`;
+  message += `*Total Amount:* ₹${order.totalPrice.toFixed(2)}\n\n`;
   
   message += `*Delivery Address:*\n`;
   message += `📍 Address: ${order.shippingDetails.address}\n`;

@@ -222,7 +222,7 @@ const ShopLayout = () => {
                         <div>
                           <div className="flex justify-between text-sm font-medium text-neutral-900">
                             <h3>{item.name}</h3>
-                            <p className="ml-4 font-semibold">${(item.price * item.quantity).toFixed(2)}</p>
+                            <p className="ml-4 font-semibold">₹{(item.price * item.quantity).toFixed(2)}</p>
                           </div>
                           <p className="mt-1 text-xs text-neutral-500">
                             Size: {item.selectedSize} {item.selectedColor && `| Color: ${item.selectedColor}`}
@@ -266,7 +266,7 @@ const ShopLayout = () => {
                 <div className="border-t border-boutique-100 px-6 py-6 space-y-6 bg-boutique-50">
                   <div className="flex justify-between text-base font-semibold text-neutral-900 font-playfair">
                     <p>Subtotal</p>
-                    <p>${cartTotal.toFixed(2)}</p>
+                    <p>₹{cartTotal.toFixed(2)}</p>
                   </div>
                   <p className="text-xs text-neutral-500 leading-normal">
                     Shipping is calculated at checkout. Click checkout to fill details and place your order securely on WhatsApp.
