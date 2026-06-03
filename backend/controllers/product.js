@@ -211,10 +211,27 @@ export const updateProduct = async (req, res, next) => {
       updateData.stock = Object.values(parsedSizeStocks).reduce((sum, qty) => sum + Number(qty), 0);
     }
 
-    product = await Product.findByIdAndUpdate(req.params.id, updateData, {
-      new: true,
-      runValidators: true
-    });
+    // Explicitly parse and assign fields so mongoose validators run correctly on save
+    if (updateData.name !== undefined) product.name = updateData.name;
+    if (updateData.description !== undefined) product.description = updateData.description;
+    if (updateData.price !== undefined) product.price = Number(updateData.price);
+    
+    // Handle empty discountPrice or missing input
+    if (updateData.discountPrice !== undefined) {
+      product.discountPrice = updateData.discountPrice === '' ? 0 : Number(updateData.discountPrice);
+    }
+    
+    if (updateData.category !== undefined) product.category = updateData.category;
+    if (updateData.sizes !== undefined) product.sizes = updateData.sizes;
+    if (updateData.colors !== undefined) product.colors = updateData.colors;
+    if (updateData.sizeStocks !== undefined) product.sizeStocks = updateData.sizeStocks;
+    if (updateData.stock !== undefined) product.stock = Number(updateData.stock);
+    if (updateData.isFeatured !== undefined) {
+      product.isFeatured = updateData.isFeatured === 'true' || updateData.isFeatured === true;
+    }
+    if (updateData.images !== undefined) product.images = updateData.images;
+
+    await product.save();
 
     res.status(200).json({
       success: true,

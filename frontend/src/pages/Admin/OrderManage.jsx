@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ClipboardList, Phone, MapPin, ExternalLink, Loader2, MessageSquare, X } from 'lucide-react';
 import api from '../../api/axios';
+import { useToast } from '../../context/ToastContext';
 
 const MOCK_PRODUCTS = {
   'mock-1': { _id: 'mock-1', name: 'Aurelia Silk Slip Dress', price: 180, discountPrice: 150, description: 'Elevate your wardrobe with the elegant Aurelia Silk Slip Dress. Handcrafted from lightweight, breathable pure mulberry silk, this dress features a delicate cowl neckline and adjustable criss-cross straps for a customizable fit. Perfect for high-society evenings or casual summer elegance.', images: ['https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600'], category: 'Dresses', sizes: ['S', 'M', 'L'], colors: ['Blush', 'Champagne', 'Midnight Black'], stock: 8 },
@@ -10,6 +11,7 @@ const MOCK_PRODUCTS = {
 };
 
 const OrderManage = () => {
+  const toast = useToast();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState(''); // Empty string for all
@@ -83,8 +85,9 @@ const OrderManage = () => {
       setOrders((prev) => 
         prev.map((order) => order._id === id ? { ...order, status: newStatus } : order)
       );
+      toast.success(`Order status updated to ${newStatus}.`);
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to update status.');
+      toast.error(err.response?.data?.error || 'Failed to update status.');
     }
   };
 
@@ -107,19 +110,19 @@ const OrderManage = () => {
         if (mockDetails) {
           setSelectedProduct(mockDetails);
         } else {
-          alert('Mock product details not found.');
+          toast.error('Mock product details not found.');
         }
       } else {
         const { data } = await api.get(`/products/${productId}`);
         if (data.success) {
           setSelectedProduct(data.product);
         } else {
-          alert('Failed to retrieve product details.');
+          toast.error('Failed to retrieve product details.');
         }
       }
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.error || 'Failed to load product details.');
+      toast.error(err.response?.data?.error || 'Failed to load product details.');
     } finally {
       setProductModalLoading(false);
     }

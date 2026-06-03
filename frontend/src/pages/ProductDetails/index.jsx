@@ -3,11 +3,13 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { MessageCircle, ShoppingBag, Truck, Info, Check, Loader2 } from 'lucide-react';
 import api from '../../api/axios';
+import { useToast } from '../../context/ToastContext';
 
 const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const toast = useToast();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -17,7 +19,6 @@ const ProductDetails = () => {
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
-  const [message, setMessage] = useState('');
 
   // Checkout modal states
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
@@ -106,8 +107,7 @@ const ProductDetails = () => {
   const handleAddToBag = () => {
     if (!product) return;
     addToCart(product, quantity, selectedSize, selectedColor);
-    setMessage('Added to bag successfully!');
-    setTimeout(() => setMessage(''), 3000);
+    toast.success('Added to bag successfully!');
   };
 
   // Triggers immediate WhatsApp single product order checkout
@@ -145,7 +145,7 @@ const ProductDetails = () => {
       }
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.error || 'Failed to process WhatsApp checkout. Please try again.');
+      toast.error(err.response?.data?.error || 'Failed to process WhatsApp checkout. Please try again.');
     } finally {
       setCheckoutLoading(false);
     }
@@ -286,13 +286,6 @@ const ProductDetails = () => {
             </div>
           </div>
 
-          {/* Alert feedback */}
-          {message && (
-            <div className="flex items-center space-x-2 text-green-600 bg-green-50 px-4 py-3 rounded border border-green-100 text-xs font-medium">
-              <Check className="h-4 w-4" />
-              <span>{message}</span>
-            </div>
-          )}
 
           {/* Purchase Actions */}
           <div className="flex flex-col sm:flex-row gap-4 pt-4">

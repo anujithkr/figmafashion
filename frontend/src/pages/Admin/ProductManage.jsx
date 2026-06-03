@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Edit2, Trash2, X, Loader2, Upload } from 'lucide-react';
 import api from '../../api/axios';
+import { useToast } from '../../context/ToastContext';
 
 const ProductManage = () => {
+  const toast = useToast();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   
@@ -121,8 +123,9 @@ const ProductManage = () => {
           await api.delete(`/products/${id}`);
         }
         setProducts((prev) => prev.filter((p) => p._id !== id));
+        toast.success('Product deleted successfully.');
       } catch (err) {
-        alert('Failed to delete product.');
+        toast.error('Failed to delete product.');
       }
     }
   };
@@ -192,10 +195,11 @@ const ProductManage = () => {
         }
       }
 
+      toast.success(isEditing ? 'Product updated successfully.' : 'Product created successfully.');
       setIsFormOpen(false);
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.error || 'Failed to submit form.');
+      toast.error(err.response?.data?.error || 'Failed to submit form.');
     } finally {
       setSubmitLoading(false);
     }
