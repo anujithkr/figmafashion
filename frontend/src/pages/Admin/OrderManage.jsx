@@ -15,6 +15,7 @@ const OrderManage = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState(''); // Empty string for all
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [productModalLoading, setProductModalLoading] = useState(false);
 
@@ -128,16 +129,38 @@ const OrderManage = () => {
     }
   };
 
-  const filteredOrders = filter 
-    ? orders.filter(o => o.status === filter)
-    : orders;
+  const filteredOrders = orders.filter((order) => {
+    // Apply status filter first
+    if (filter && order.status !== filter) return false;
+    
+    // Apply search query filter
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return true;
+    
+    // Match order number
+    const matchesOrderNumber = order.orderNumber && order.orderNumber.toLowerCase().includes(query);
+    // Match database ID of order
+    const matchesOrderId = order._id && order._id.toLowerCase().includes(query);
+    // Match customer name or phone
+    const matchesCustomerName = order.shippingDetails && order.shippingDetails.name && order.shippingDetails.name.toLowerCase().includes(query);
+    const matchesCustomerPhone = order.shippingDetails && order.shippingDetails.phone && order.shippingDetails.phone.toLowerCase().includes(query);
+    
+    // Match product name or product ID in ordered items
+    const matchesProducts = order.orderItems && order.orderItems.some((item) => {
+      const matchesItemName = item.name && item.name.toLowerCase().includes(query);
+      const matchesProductId = item.product && item.product.toLowerCase().includes(query);
+      return matchesItemName || matchesProductId;
+    });
+    
+    return matchesOrderNumber || matchesOrderId || matchesCustomerName || matchesCustomerPhone || matchesProducts;
+  });
 
   return (
     <div className="space-y-6">
       
       {/* 1. Header Filter Actions */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h2 className="text-xl font-playfair font-bold text-neutral-900 font-playfair">Boutique Orders Desk</h2>
+        <h2 className="text-xl font-playfair font-bold text-neutral-900">Boutique Orders Desk ({filteredOrders.length})</h2>
         <div className="flex items-center space-x-2">
           <span className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">Filter status:</span>
           <select
@@ -154,6 +177,27 @@ const OrderManage = () => {
         </div>
       </div>
 
+      {/* Search Filter Bar */}
+      <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm flex items-center">
+        <div className="relative flex-1">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search orders by Order # (e.g. ELEG-20260603-1930), Customer, Phone, Product ID or Name..."
+            className="w-full pl-4 pr-10 py-2.5 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:border-boutique-gold text-neutral-800 placeholder-neutral-400 bg-white"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 focus:outline-none"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* 2. Orders list cards */}
       {loading ? (
         <div className="flex justify-center items-center h-[50vh]">
@@ -161,7 +205,7 @@ const OrderManage = () => {
         </div>
       ) : filteredOrders.length === 0 ? (
         <div className="text-center py-20 bg-white border border-neutral-200 rounded-xl shadow-sm">
-          <p className="text-neutral-500 font-playfair font-medium text-lg">No orders matching this category.</p>
+          <p className="text-neutral-500 font-playfair font-medium text-lg">No orders matching this search.</p>
         </div>
       ) : (
         <div className="space-y-6">
@@ -251,6 +295,16 @@ const OrderManage = () => {
                           >
                             {item.name}
                           </button>
+                          <p 
+                            className="text-[9px] font-mono text-neutral-400 mt-0.5 select-all cursor-pointer hover:text-neutral-600 transition-colors" 
+                            title="Click to copy Product ID" 
+                            onClick={() => {
+                              navigator.clipboard.writeText(item.product);
+                              toast.info('Product ID copied to clipboard!');
+                            }}
+                          >
+                            ID: {item.product}
+                          </p>
                           <p className="text-[10px] text-neutral-500 mt-0.5">
                             Size: <span className="font-semibold text-neutral-750">{item.selectedSize}</span>
                             {item.selectedColor && (
@@ -357,6 +411,16 @@ const OrderManage = () => {
                 <h2 className="text-xl font-playfair font-bold text-neutral-900">
                   {selectedProduct.name}
                 </h2>
+                <p 
+                  className="text-[10px] font-mono text-neutral-400 select-all cursor-pointer hover:text-neutral-600 transition-colors" 
+                  title="Click to copy Product ID" 
+                  onClick={() => {
+                    navigator.clipboard.writeText(selectedProduct._id);
+                    toast.info('Product ID copied to clipboard!');
+                  }}
+                >
+                  ID: {selectedProduct._id}
+                </p>
                 
                 {/* Price & Stock */}
                 <div className="flex items-center justify-between pt-1">

@@ -24,6 +24,7 @@ const ProductManage = () => {
   const [isFeatured, setIsFeatured] = useState(false);
   const [imageFiles, setImageFiles] = useState([]);
   const [submitLoading, setSubmitLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const availableSizes = ['XS', 'S', 'M', 'L', 'XL', 'One Size'];
 
@@ -205,12 +206,22 @@ const ProductManage = () => {
     }
   };
 
+  const filteredProducts = products.filter((product) => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return true;
+    return (
+      product._id.toLowerCase().includes(query) ||
+      product.name.toLowerCase().includes(query) ||
+      (product.category && product.category.toLowerCase().includes(query))
+    );
+  });
+
   return (
     <div className="space-y-6">
       
       {/* 1. Header Actions */}
       <div className="flex justify-between items-center">
-        <h2 className="text-xl font-playfair font-bold text-neutral-900">Garment Collections ({products.length})</h2>
+        <h2 className="text-xl font-playfair font-bold text-neutral-900">Garment Collections ({filteredProducts.length})</h2>
         <button
           onClick={handleOpenCreate}
           className="flex items-center space-x-2 py-2.5 px-4 bg-neutral-900 text-white hover:bg-boutique-gold text-xs font-semibold uppercase tracking-widest rounded-lg transition-colors"
@@ -218,6 +229,27 @@ const ProductManage = () => {
           <Plus className="h-4 w-4" />
           <span>Add Garment</span>
         </button>
+      </div>
+
+      {/* Search Filter Bar */}
+      <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-sm flex items-center">
+        <div className="relative flex-1">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search products by ID, Name or Category..."
+            className="w-full pl-4 pr-10 py-2.5 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:border-boutique-gold text-neutral-800 placeholder-neutral-400 bg-white"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 focus:outline-none"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 2. Product Table */}
@@ -240,7 +272,7 @@ const ProductManage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
-                {products.map((product) => (
+                {filteredProducts.map((product) => (
                   <tr key={product._id} className="hover:bg-neutral-50 transition-colors">
                     <td className="px-6 py-4">
                       <img
@@ -251,7 +283,17 @@ const ProductManage = () => {
                     </td>
                     <td className="px-6 py-4 font-medium text-neutral-900">
                       <div>
-                        <p>{product.name}</p>
+                        <p className="hover:text-boutique-gold transition-colors">{product.name}</p>
+                        <p 
+                          className="text-[10px] font-mono text-neutral-400 select-all cursor-pointer mt-0.5 hover:text-neutral-600 transition-colors" 
+                          title="Click to copy Product ID" 
+                          onClick={() => {
+                            navigator.clipboard.writeText(product._id);
+                            toast.info('Product ID copied to clipboard!');
+                          }}
+                        >
+                          ID: {product._id}
+                        </p>
                         {product.isFeatured && (
                           <span className="inline-block mt-1 text-[8px] font-bold uppercase bg-boutique-gold-light/20 text-boutique-gold-dark px-1.5 py-0.5 rounded">
                             Featured
